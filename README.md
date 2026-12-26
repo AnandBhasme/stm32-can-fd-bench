@@ -4,6 +4,16 @@ A reproducible two-node Classical CAN and ISO CAN FD bench built with two NUCLEO
 
 This repository contains the standalone wiring schematic web app, the FDCAN1 firmware for both nodes, a flashing and dual-UART capture script, and the measured benchmark report covering 194,756 frames across Classical CAN (500 kbit/s, 8 B) and ISO CAN FD with BRS (500 kbit/s nominal / 2 Mbit/s data, 8 B and 64 B).
 
+## Interactive setup guide
+
+For the easiest setup experience, open [`web/index.html`](web/index.html) directly in any browser (no server or build step required):
+
+```bash
+xdg-open web/index.html
+```
+
+It includes the full two-node schematic with per-net wire highlighting (CANH, CANL, TX/RX, 5 V / 3.3 V, GND, termination), pin reference, top-view MCP2562FD pinout, persisted pre-power checklist, copyable FDCAN1 timing settings, and measured benchmark results.
+
 ## Repository layout
 
 ```text
