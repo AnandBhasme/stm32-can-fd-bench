@@ -1,0 +1,19 @@
+# Build outputs
+firmware/build*/
+build*/
+*.elf
+*.bin
+*.hex
+*.map
+*.o
+*.obj
+
+# Logs and temporary files
+*.log
+/tmp/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

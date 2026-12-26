@@ -1,0 +1,959 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Two-node STM32H7A3ZI-Q and MCP2562FD CAN and CAN FD breadboard wiring schematic, termination guide, bring-up checklist, and benchmark results.">
+<title>STM32 CAN FD bench</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#111212;
+  --surface:#171918;
+  --surface-2:#1e2120;
+  --border:rgba(237,240,238,.09);
+  --border-strong:rgba(237,240,238,.16);
+  --text:#edf0ee;
+  --text-2:#aeb5b0;
+  --text-3:#7f8782;
+  --accent:#b4e683;
+  --accent-ink:#141d0d;
+  --blue:#7bc8f8;
+  --amber:#efc171;
+  --red:#ec887b;
+  --violet:#c6a6f5;
+  --gnd:#aeb6b1;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font:400 15px/1.55 var(--sans);
+  font-variant-numeric:tabular-nums;
+}
+a{color:var(--accent);text-underline-offset:3px}
+button,input,summary{cursor:pointer}
+button{font:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{
+  outline:2px solid var(--blue);
+  outline-offset:2px;
+}
+code,output,.mono{font-family:var(--mono)}
+
+.topbar{
+  position:sticky;top:0;z-index:20;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  border-bottom:1px solid var(--border);
+  padding:12px max(24px,calc((100% - 1216px)/2));
+  background:rgba(17,18,18,.94);
+  backdrop-filter:blur(8px);
+}
+.brand{
+  display:flex;align-items:center;gap:8px;
+  text-decoration:none;color:var(--text);
+  font:500 14px/1 var(--sans);white-space:nowrap;
+}
+.brand-dot{width:8px;height:8px;border-radius:2px;background:var(--accent);flex:none}
+.meta{color:var(--text-3);font:400 12px/1 var(--mono);text-align:right}
+
+main{width:min(1216px,calc(100% - 48px));margin:0 auto;padding-bottom:48px}
+.intro{padding:48px 0 24px}
+.eyebrow{margin:0 0 8px;color:var(--accent);font:500 13px/1.3 var(--mono)}
+h1,h2,h3,h4{margin:0;font-weight:500;line-height:1.18}
+h1{font-size:clamp(32px,4.5vw,48px);letter-spacing:-0.025em}
+h2{font-size:clamp(22px,2.4vw,28px);letter-spacing:-0.02em}
+h3{font-size:16px}
+h4{font-size:14px}
+.lead{margin:12px 0 0;color:var(--text-2);max-width:62ch;font-size:16px}
+
+nav{
+  display:flex;flex-wrap:wrap;gap:24px;
+  border-bottom:1px solid var(--border);
+  padding:12px 0;
+}
+nav a{text-decoration:none;color:var(--text-2);font-size:14px;transition:color 140ms var(--ease)}
+nav a:hover{color:var(--text)}
+
+section{margin:40px 0 0;scroll-margin-top:68px}
+p{margin:8px 0 12px;color:var(--text-2)}
+p:last-child,ol:last-child,ul:last-child{margin-bottom:0}
+
+.section-head{
+  display:flex;justify-content:space-between;align-items:center;
+  flex-wrap:wrap;gap:12px;margin-bottom:16px;
+}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{
+  display:inline-flex;flex-wrap:wrap;gap:2px;
+  border:1px solid var(--border);border-radius:10px;
+  padding:2px;background:var(--surface);
+}
+.seg button,.btn{
+  border:0;border-radius:8px;padding:6px 12px;
+  color:var(--text-2);background:transparent;
+  font:400 13px/1.2 var(--mono);
+  transition:background-color 140ms var(--ease),color 140ms var(--ease),border-color 140ms var(--ease);
+}
+.seg button:hover{color:var(--text);background:var(--surface-2)}
+.seg [aria-pressed=true]{background:var(--text);color:var(--bg);font-weight:500}
+.seg.term [aria-pressed=true]{background:var(--amber);color:#1f1606}
+.btn{border:1px solid var(--border-strong);color:var(--text);background:var(--surface)}
+.btn:hover{border-color:var(--text-2);background:var(--surface-2)}
+
+.schematic-panel{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:16px;
+}
+.schematic-scroll{overflow-x:auto;padding-bottom:4px}
+.schematic-scroll svg{display:block;width:100%;min-width:960px;height:auto}
+.legend{
+  display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;
+  margin-top:12px;padding-top:12px;border-top:1px solid var(--border);
+  font:400 12px/1.3 var(--mono);color:var(--text-2);
+}
+.swatch{display:inline-flex;align-items:center;gap:8px}
+.swatch i{display:inline-block;width:16px;height:2px;border-radius:1px}
+.swatch.dashed i{border-top:2px dashed var(--gnd);height:0;background:transparent}
+.legend-note{margin-left:auto;color:var(--text-3);font-family:var(--sans);font-size:13px}
+
+svg .net{transition:opacity 160ms var(--ease)}
+svg[data-filter="canh"] .net:not(.net-canh),
+svg[data-filter="canl"] .net:not(.net-canl),
+svg[data-filter="txrx"] .net:not(.net-txrx),
+svg[data-filter="pwr"] .net:not(.net-pwr),
+svg[data-filter="gnd"] .net:not(.net-gnd),
+svg[data-filter="term"] .net:not(.net-term){opacity:.16}
+svg[data-term="std"] .term-sub{display:none}
+svg[data-term="sub"] .term-std{display:none}
+
+.grid-2{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;margin-top:16px;align-items:start}
+.grid-even{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:16px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+
+.card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:20px;
+}
+.subcard{
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:12px 16px;
+  margin-top:12px;
+}
+.note{
+  border-left:2px solid var(--border-strong);
+  background:var(--surface);
+  border-top:1px solid var(--border);
+  border-right:1px solid var(--border);
+  border-bottom:1px solid var(--border);
+  border-radius:0 12px 12px 0;
+  padding:12px 16px;
+  font-size:14px;
+  color:var(--text-2);
+}
+.note strong{color:var(--text);font-weight:500}
+.note.warn{border-left-color:var(--red)}
+.note.ok{border-left-color:var(--accent)}
+
+.stat{
+  background:var(--bg);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:12px;
+}
+.stat .k{font-size:12px;color:var(--text-3)}
+.stat .v{font:500 20px/1.25 var(--mono);color:var(--text);margin-top:4px}
+.stat.accent .v{color:var(--accent)}
+.stat .s{font-size:12px;color:var(--text-3);margin-top:4px;font-family:var(--mono)}
+
+.kv-list{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px;font-size:14px}
+.kv-list li{
+  display:flex;justify-content:space-between;gap:12px;
+  padding-bottom:8px;border-bottom:1px solid var(--border);color:var(--text-2);
+}
+.kv-list li:last-child{padding-bottom:0;border-bottom:0}
+.kv-list code{color:var(--text);font-size:13px;white-space:nowrap}
+
+.table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}
+th,td{padding:10px 14px;border-bottom:1px solid var(--border);vertical-align:top}
+thead{background:var(--surface-2);color:var(--text-2);font-size:13px;font-weight:500}
+tbody tr:last-child>*{border-bottom:0}
+tbody tr:hover{background:rgba(255,255,255,.02)}
+th[scope=row]{font-weight:500;color:var(--text);white-space:nowrap}
+td code{color:var(--text-2);font-size:13px}
+td.num,th.num{text-align:right;font-family:var(--mono);white-space:nowrap}
+
+.chip-wrap{display:flex;justify-content:center;padding:8px 0 4px}
+.chip{
+  display:grid;grid-template-columns:auto auto;gap:8px 28px;
+  border:1px solid var(--border-strong);border-radius:10px;
+  background:var(--bg);padding:20px 16px 12px;
+  position:relative;font:400 13px/1.3 var(--mono);min-width:248px;
+}
+.chip::before{
+  content:"";width:20px;height:8px;position:absolute;top:-1px;left:calc(50% - 10px);
+  border:1px solid var(--border-strong);border-top:0;border-radius:0 0 10px 10px;
+  background:var(--surface);
+}
+.chip::after{
+  content:"";width:6px;height:6px;border-radius:50%;
+  background:var(--amber);position:absolute;top:8px;left:8px;
+}
+.chip span:nth-child(even){text-align:right}
+.p-tx{color:var(--violet)}.p-gnd{color:var(--gnd)}.p-5v{color:var(--red)}
+.p-3v{color:var(--amber)}.p-canh{color:var(--accent)}.p-canl{color:var(--blue)}
+
+.progress-track{
+  height:4px;border-radius:2px;background:var(--surface-2);overflow:hidden;margin:12px 0 16px;
+}
+.progress-fill{height:100%;width:0%;background:var(--accent);transition:width 180ms var(--ease)}
+.check-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:8px 20px}
+.check-grid label{
+  display:flex;align-items:flex-start;gap:10px;padding:8px 10px;
+  border-radius:8px;border:1px solid transparent;font-size:14px;color:var(--text-2);
+  transition:background-color 140ms var(--ease),border-color 140ms var(--ease);
+}
+.check-grid label:hover{background:var(--surface-2);border-color:var(--border)}
+.check-grid input{accent-color:var(--accent);width:16px;height:16px;flex:none;margin-top:3px}
+.check-grid input:checked+span{color:var(--text-3);text-decoration:line-through}
+output{color:var(--accent);font:500 13px/1 var(--mono)}
+
+#copyStatus{font-size:13px;color:var(--accent);margin:8px 0 0;min-height:18px}
+ol{padding-left:20px;color:var(--text-2)}
+li+li{margin-top:6px}
+details{
+  margin-top:12px;border:1px solid var(--border);border-radius:12px;
+  background:var(--surface);padding:12px 16px;
+}
+summary{color:var(--text);font-weight:500;font-size:14px}
+details[open] summary{margin-bottom:8px}
+
+pre{
+  margin:0;color:var(--amber);
+  font:400 13px/1.55 var(--mono);
+  overflow-x:auto;
+}
+
+footer{
+  margin-top:48px;padding-top:20px;border-top:1px solid var(--border);
+  display:flex;flex-wrap:wrap;gap:12px 24px;font-size:13px;color:var(--text-3);
+}
+
+@media(max-width:860px){
+  main{width:calc(100% - 32px)}
+  .grid-2,.grid-even,.grid-3{grid-template-columns:1fr}
+  .legend-note{margin-left:0}
+  .meta{display:none}
+}
+@media print{
+  :root{color-scheme:light}
+  body,.card,.schematic-panel,.table-wrap,.note,.stat{background:#fff;color:#111;border-color:#ccc}
+  .topbar{position:static;background:#fff}
+  .seg,.btn,.progress-track{display:none}
+  a{color:#111}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a href="#main" class="brand"><span class="brand-dot" aria-hidden="true"></span>STM32 CAN FD bench</a>
+  <span class="meta">NUCLEO-H7A3ZI-Q x 2 / MCP2562FD x 2</span>
+</header>
+
+<main id="main">
+  <header class="intro">
+    <p class="eyebrow">Two-node breadboard guide</p>
+    <h1>Wiring, bring-up, and benchmark</h1>
+    <p class="lead">Complete schematic for two NUCLEO-H7A3ZI-Q boards, two MCP2562FD transceivers, 100 nF decoupling capacitors, and 68 Ohm / 330 Ohm substitute termination networks.</p>
+  </header>
+
+  <nav aria-label="Guide sections">
+    <a href="#schematic">Schematic</a>
+    <a href="#termination">Termination</a>
+    <a href="#pinout">Pin reference</a>
+    <a href="#checklist">Checklist</a>
+    <a href="#setup">Timing</a>
+    <a href="#results">Measured results</a>
+  </nav>
+
+  <section id="schematic">
+    <div class="section-head">
+      <h2>Full wiring schematic</h2>
+      <div class="controls">
+        <div class="seg term" role="group" aria-label="Termination network">
+          <button type="button" data-term="sub" aria-pressed="true">68 + 330 Ohm</button>
+          <button type="button" data-term="std" aria-pressed="false">120 Ohm std</button>
+        </div>
+        <div class="seg" role="group" aria-label="Highlight signal net">
+          <button type="button" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" data-filter="canh" aria-pressed="false">CANH</button>
+          <button type="button" data-filter="canl" aria-pressed="false">CANL</button>
+          <button type="button" data-filter="txrx" aria-pressed="false">TX/RX</button>
+          <button type="button" data-filter="pwr" aria-pressed="false">5V/3.3V</button>
+          <button type="button" data-filter="gnd" aria-pressed="false">GND</button>
+          <button type="button" data-filter="term" aria-pressed="false">Term</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="schematic-panel">
+      <div class="schematic-scroll">
+        <svg id="benchSvg" viewBox="0 0 1200 540" data-filter="all" data-term="sub" role="img" aria-labelledby="svgTitle svgDesc">
+          <title id="svgTitle">Two-node STM32H7A3ZI-Q and MCP2562FD CAN FD wiring schematic</title>
+          <desc id="svgDesc">Node A and Node B Nucleo boards connected to MCP2562FD transceivers with PD1 TX, PD0 RX, 5V VDD, 3.3V VIO, GND, STBY tied to GND, 100nF decoupling capacitors, twisted CANH/CANL pair, common ground, and 68 ohm plus 330 ohm termination networks at both ends.</desc>
+
+          <defs>
+            <marker id="arr-p" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0 1 L7 4 L0 7 z" fill="#c6a6f5"/>
+            </marker>
+          </defs>
+
+          <rect x="14" y="14" width="382" height="512" rx="12" fill="#131514" stroke="#282d2b" stroke-dasharray="5 5"/>
+          <text x="30" y="38" fill="#8b938e" font-family="ui-monospace,monospace" font-size="11.5" font-weight="500">Node A · Initiator (TX 0x100)</text>
+
+          <rect x="804" y="14" width="382" height="512" rx="12" fill="#131514" stroke="#282d2b" stroke-dasharray="5 5"/>
+          <text x="1170" y="38" text-anchor="end" fill="#8b938e" font-family="ui-monospace,monospace" font-size="11.5" font-weight="500">Node B · Responder (Echo 0x101)</text>
+
+          <rect x="408" y="14" width="384" height="512" rx="12" fill="#111312" stroke="#232826"/>
+          <text x="600" y="38" text-anchor="middle" fill="#8b938e" font-family="ui-monospace,monospace" font-size="11.5" font-weight="500">Differential CAN bus and termination</text>
+
+          <!-- Node A Nucleo -->
+          <g>
+            <rect x="26" y="64" width="154" height="398" rx="8" fill="#191c1b" stroke="#3c433f" stroke-width="1.4"/>
+            <text x="103" y="88" text-anchor="middle" fill="#edf0ee" font-family="ui-monospace,monospace" font-size="12.5" font-weight="500">NUCLEO-H7A3ZI-Q</text>
+            <text x="103" y="104" text-anchor="middle" fill="#7f8782" font-family="ui-monospace,monospace" font-size="10">0047...3436</text>
+            <line x1="38" y1="116" x2="168" y2="116" stroke="#2a302d"/>
+
+            <text x="170" y="152" text-anchor="end" fill="#c6a6f5" font-family="ui-monospace,monospace" font-size="11">PD1 / TX</text>
+            <text x="40" y="152" fill="#7f8782" font-family="ui-monospace,monospace" font-size="10">CN9-27 (D66)</text>
+
+            <text x="170" y="198" text-anchor="end" fill="#c6a6f5" font-family="ui-monospace,monospace" font-size="11">PD0 / RX</text>
+            <text x="40" y="198" fill="#7f8782" font-family="ui-monospace,monospace" font-size="10">CN9-25 (D67)</text>
+
+            <line x1="38" y1="226" x2="168" y2="226" stroke="#2a302d" stroke-dasharray="3 3"/>
+
+            <text x="170" y="264" text-anchor="end" fill="#ec887b" font-family="ui-monospace,monospace" font-size="11">5 V</text>
+            <text x="40" y="264" fill="#7f8782" font-family="ui-monospace,monospace" font-size="10">CN8-9 (VDD)</text>
+
+            <text x="170" y="328" text-anchor="end" fill="#efc171" font-family="ui-monospace,monospace" font-size="11">3.3 V</text>
+            <text x="40" y="328" fill="#7f8782" font-family="ui-monospace,monospace" font-size="10">CN8-7 (VIO)</text>
+
+            <line x1="38" y1="364" x2="168" y2="364" stroke="#2a302d" stroke-dasharray="3 3"/>
+
+            <text x="170" y="408" text-anchor="end" fill="#aeb6b1" font-family="ui-monospace,monospace" font-size="11">GND</text>
+            <text x="40" y="408" fill="#7f8782" font-family="ui-monospace,monospace" font-size="10">CN8-11</text>
+
+            <rect x="40" y="427" width="126" height="22" rx="4" fill="#131514" stroke="#2a302d"/>
+            <text x="103" y="442" text-anchor="middle" fill="#aeb5b0" font-family="ui-monospace,monospace" font-size="9.5">Own USB supply</text>
+          </g>
+
+          <!-- Node A MCP2562FD -->
+          <g>
+            <rect x="252" y="124" width="130" height="306" rx="7" fill="#191d1a" stroke="#b4e683" stroke-width="1.5"/>
+            <path d="M306 124 A11 11 0 0 0 328 124" fill="#131514" stroke="#b4e683" stroke-width="1.4"/>
+            <circle cx="264" cy="136" r="3" fill="#efc171"/>
+
+            <text x="261" y="152" fill="#c6a6f5" font-family="ui-monospace,monospace" font-size="11">1 TXD</text>
+            <text x="261" y="198" fill="#c6a6f5" font-family="ui-monospace,monospace" font-size="11">4 RXD</text>
+            <text x="261" y="264" fill="#ec887b" font-family="ui-monospace,monospace" font-size="11">3 VDD</text>
+            <text x="261" y="328" fill="#efc171" font-family="ui-monospace,monospace" font-size="11">5 VIO</text>
+            <text x="261" y="388" fill="#aeb6b1" font-family="ui-monospace,monospace" font-size="11">2 VSS</text>
+            <text x="261" y="416" fill="#aeb6b1" font-family="ui-monospace,monospace" font-size="11">8 STBY</text>
+
+            <text x="374" y="218" text-anchor="end" fill="#b4e683" font-family="ui-monospace,monospace" font-size="11">7 CANH</text>
+            <text x="374" y="352" text-anchor="end" fill="#7bc8f8" font-family="ui-monospace,monospace" font-size="11">6 CANL</text>
+
+            <text x="317" y="294" text-anchor="middle" fill="#6f7873" font-family="ui-monospace,monospace" font-size="9.5">Normal mode</text>
+            <text x="317" y="307" text-anchor="middle" fill="#6f7873" font-family="ui-monospace,monospace" font-size="9">(STBY = low)</text>
+          </g>
+
+          <!-- Node A Wires -->
+          <g class="net net-txrx">
+            <line x1="180" y1="148" x2="250" y2="148" stroke="#c6a6f5" stroke-width="2.1" marker-end="url(#arr-p)"/>
+            <text x="215" y="140" text-anchor="middle" fill="#c6a6f5" font-family="ui-monospace,monospace" font-size="9.5">TX -&gt; TXD</text>
+            <line x1="252" y1="194" x2="182" y2="194" stroke="#c6a6f5" stroke-width="2.1" marker-end="url(#arr-p)"/>
+            <text x="215" y="186" text-anchor="middle" fill="#c6a6f5" font-family="ui-monospace,monospace" font-size="9.5">RX &lt;- RXD</text>
+            <text x="215" y="212" text-anchor="middle" fill="#8f7ca8" font-family="ui-monospace,monospace" font-size="8.5">do not cross</text>
+          </g>
+
+          <g class="net net-pwr">
+            <line x1="180" y1="260" x2="252" y2="260" stroke="#ec887b" stroke-width="2.2"/>
+            <text x="220" y="252" text-anchor="middle" fill="#ec887b" font-family="ui-monospace,monospace" font-size="9.5">5 V</text>
+            <circle cx="200" cy="260" r="3.2" fill="#ec887b"/>
+            <line x1="200" y1="260" x2="200" y2="278" stroke="#ec887b" stroke-width="1.6"/>
+            <line x1="191" y1="278" x2="209" y2="278" stroke="#edf0ee" stroke-width="1.8"/>
+            <line x1="191" y1="284" x2="209" y2="284" stroke="#edf0ee" stroke-width="1.8"/>
+            <line x1="200" y1="284" x2="200" y2="404" stroke="#aeb6b1" stroke-width="1.4"/>
+            <rect x="184" y="292" width="32" height="21" rx="3" fill="#131514"/>
+            <text x="200" y="301" text-anchor="middle" fill="#ec887b" font-family="ui-monospace,monospace" font-size="8.5">100nF</text>
+            <text x="200" y="311" text-anchor="middle" fill="#7f8782" font-family="ui-monospace,monospace" font-size="8">C1A</text>
+
+            <line x1="180" y1="324" x2="252" y2="324" stroke="#efc171" stroke-width="2.2"/>
+            <text x="220" y="316" text-anchor="middle" fill="#efc171" font-family="ui-monospace,monospace" font-size="9.5">3.3 V</text>
+            <circle cx="228" cy="324" r="3.2" fill="#efc171"/>
+            <line x1="228" y1="324" x2="228" y2="344" stroke="#efc171" stroke-width="1.6"/>
+            <line x1="219" y1="344" x2="237" y2="344" stroke="#edf0ee" stroke-width="1.8"/>
+            <line x1="219" y1="350" x2="237" y2="350" stroke="#edf0ee" stroke-width="1.8"/>
+            <line x1="228" y1="350" x2="228" y2="404" stroke="#aeb6b1" stroke-width="1.4"/>
+            <rect x="212" y="358" width="32" height="21" rx="3" fill="#131514"/>
+            <text x="228" y="367" text-anchor="middle" fill="#efc171" font-family="ui-monospace,monospace" font-size="8.5">100nF</text>
+            <text x="228" y="377" text-anchor="middle" fill="#7f8782" font-family="ui-monospace,monospace" font-size="8">C2A</text>
+          </g>
+
+          <g class="net net-gnd">
+            <line x1="180" y1="404" x2="239" y2="404" stroke="#aeb6b1" stroke-width="2.1"/>
+            <circle cx="200" cy="404" r="2.8" fill="#aeb6b1"/>
+            <circle cx="228" cy="404" r="2.8" fill="#aeb6b1"/>
+            <line x1="239" y1="384" x2="239" y2="412" stroke="#aeb6b1" stroke-width="2.1"/>
+            <circle cx="239" cy="404" r="2.8" fill="#aeb6b1"/>
+            <line x1="239" y1="384" x2="252" y2="384" stroke="#aeb6b1" stroke-width="2.1"/>
+            <line x1="239" y1="412" x2="252" y2="412" stroke="#aeb6b1" stroke-width="2.1"/>
+            <line x1="239" y1="412" x2="239" y2="482" stroke="#aeb6b1" stroke-width="2.1" stroke-dasharray="6 4"/>
+            <circle cx="239" cy="412" r="2.8" fill="#aeb6b1"/>
+          </g>
+
+          <!-- Node B Nucleo -->
+          <g>
+            <rect x="1020" y="64" width="154" height="398" rx="8" fill="#191c1b" stroke="#3c433f" stroke-width="1.4"/>
+            <text x="1097" y="88" text-anchor="middle" fill="#edf0ee" font-family="ui-monospace,monospace" font-size="12.5" font-weight="500">NUCLEO-H7A3ZI-Q</text>
+            <text x="1097" y="104" text-anchor="middle" fill="#7f8782" font-family="ui-monospace,monospace" font-size="10">002B...3436</text>
+            <line x1="1032" y1="116" x2="1162" y2="116" stroke="#2a302d"/>
+
+            <text x="1030" y="152" fill="#c6a6f5" font-family="ui-monospace,monospace" font-size="11">PD1 / TX</text>
+            <text x="1160" y="152" text-anchor="end" fill="#7f8782" font-family="ui-monospace,monospace" font-size="10">CN9-27</text>
+
+            <text x="1030" y="198" fill="#c6a6f5" font-family="ui-monospace,monospace" font-size="11">PD0 / RX</text>
+            <text x="1160" y="198" text-anchor="end" fill="#7f8782" font-family="ui-monospace,monospace" font-size="10">CN9-25</text>
+
+            <line x1="1032" y1="226" x2="1162" y2="226" stroke="#2a302d" stroke-dasharray="3 3"/>
+
+            <text x="1030" y="264" fill="#ec887b" font-family="ui-monospace,monospace" font-size="11">5 V</text>
+            <text x="1160" y="264" text-anchor="end" fill="#7f8782" font-family="ui-monospace,monospace" font-size="10">CN8-9</text>
+
+            <text x="1030" y="328" fill="#efc171" font-family="ui-monospace,monospace" font-size="11">3.3 V</text>
+            <text x="1160" y="328" text-anchor="end" fill="#7f8782" font-family="ui-monospace,monospace" font-size="10">CN8-7</text>
+
+            <line x1="1032" y1="364" x2="1162" y2="364" stroke="#2a302d" stroke-dasharray="3 3"/>
+
+            <text x="1030" y="408" fill="#aeb6b1" font-family="ui-monospace,monospace" font-size="11">GND</text>
+            <text x="1160" y="408" text-anchor="end" fill="#7f8782" font-family="ui-monospace,monospace" font-size="10">CN8-11</text>
+
+            <rect x="1034" y="427" width="126" height="22" rx="4" fill="#131514" stroke="#2a302d"/>
+            <text x="1097" y="442" text-anchor="middle" fill="#aeb5b0" font-family="ui-monospace,monospace" font-size="9.5">Own USB supply</text>
+          </g>
+
+          <!-- Node B MCP2562FD -->
+          <g>
+            <rect x="818" y="124" width="130" height="306" rx="7" fill="#191d1a" stroke="#b4e683" stroke-width="1.5"/>
+            <path d="M872 124 A11 11 0 0 0 894 124" fill="#131514" stroke="#b4e683" stroke-width="1.4"/>
+            <circle cx="936" cy="136" r="3" fill="#efc171"/>
+
+            <text x="826" y="218" fill="#b4e683" font-family="ui-monospace,monospace" font-size="11">CANH 7</text>
+            <text x="826" y="352" fill="#7bc8f8" font-family="ui-monospace,monospace" font-size="11">CANL 6</text>
+
+            <text x="939" y="152" text-anchor="end" fill="#c6a6f5" font-family="ui-monospace,monospace" font-size="11">TXD 1</text>
+            <text x="939" y="198" text-anchor="end" fill="#c6a6f5" font-family="ui-monospace,monospace" font-size="11">RXD 4</text>
+            <text x="939" y="264" text-anchor="end" fill="#ec887b" font-family="ui-monospace,monospace" font-size="11">VDD 3</text>
+            <text x="939" y="328" text-anchor="end" fill="#efc171" font-family="ui-monospace,monospace" font-size="11">VIO 5</text>
+            <text x="939" y="388" text-anchor="end" fill="#aeb6b1" font-family="ui-monospace,monospace" font-size="11">VSS 2</text>
+            <text x="939" y="416" text-anchor="end" fill="#aeb6b1" font-family="ui-monospace,monospace" font-size="11">STBY 8</text>
+
+            <text x="883" y="294" text-anchor="middle" fill="#6f7873" font-family="ui-monospace,monospace" font-size="9.5">Normal mode</text>
+            <text x="883" y="307" text-anchor="middle" fill="#6f7873" font-family="ui-monospace,monospace" font-size="9">(STBY = low)</text>
+          </g>
+
+          <text x="317" y="114" text-anchor="middle" fill="#b4e683" font-family="ui-monospace,monospace" font-size="11.5" font-weight="500">IC1 · MCP2562FD</text>
+          <text x="883" y="114" text-anchor="middle" fill="#b4e683" font-family="ui-monospace,monospace" font-size="11.5" font-weight="500">IC2 · MCP2562FD</text>
+
+          <!-- Node B Wires -->
+          <g class="net net-txrx">
+            <line x1="1020" y1="148" x2="950" y2="148" stroke="#c6a6f5" stroke-width="2.1" marker-end="url(#arr-p)"/>
+            <text x="985" y="140" text-anchor="middle" fill="#c6a6f5" font-family="ui-monospace,monospace" font-size="9.5">TXD &lt;- TX</text>
+            <line x1="948" y1="194" x2="1018" y2="194" stroke="#c6a6f5" stroke-width="2.1" marker-end="url(#arr-p)"/>
+            <text x="985" y="186" text-anchor="middle" fill="#c6a6f5" font-family="ui-monospace,monospace" font-size="9.5">RXD -&gt; RX</text>
+            <text x="985" y="212" text-anchor="middle" fill="#8f7ca8" font-family="ui-monospace,monospace" font-size="8.5">do not cross</text>
+          </g>
+
+          <g class="net net-pwr">
+            <line x1="948" y1="260" x2="1020" y2="260" stroke="#ec887b" stroke-width="2.2"/>
+            <text x="980" y="252" text-anchor="middle" fill="#ec887b" font-family="ui-monospace,monospace" font-size="9.5">5 V</text>
+            <circle cx="1000" cy="260" r="3.2" fill="#ec887b"/>
+            <line x1="1000" y1="260" x2="1000" y2="278" stroke="#ec887b" stroke-width="1.6"/>
+            <line x1="991" y1="278" x2="1009" y2="278" stroke="#edf0ee" stroke-width="1.8"/>
+            <line x1="991" y1="284" x2="1009" y2="284" stroke="#edf0ee" stroke-width="1.8"/>
+            <line x1="1000" y1="284" x2="1000" y2="404" stroke="#aeb6b1" stroke-width="1.4"/>
+            <rect x="984" y="292" width="32" height="21" rx="3" fill="#131514"/>
+            <text x="1000" y="301" text-anchor="middle" fill="#ec887b" font-family="ui-monospace,monospace" font-size="8.5">100nF</text>
+            <text x="1000" y="311" text-anchor="middle" fill="#7f8782" font-family="ui-monospace,monospace" font-size="8">C1B</text>
+
+            <line x1="948" y1="324" x2="1020" y2="324" stroke="#efc171" stroke-width="2.2"/>
+            <text x="980" y="316" text-anchor="middle" fill="#efc171" font-family="ui-monospace,monospace" font-size="9.5">3.3 V</text>
+            <circle cx="972" cy="324" r="3.2" fill="#efc171"/>
+            <line x1="972" y1="324" x2="972" y2="344" stroke="#efc171" stroke-width="1.6"/>
+            <line x1="963" y1="344" x2="981" y2="344" stroke="#edf0ee" stroke-width="1.8"/>
+            <line x1="963" y1="350" x2="981" y2="350" stroke="#edf0ee" stroke-width="1.8"/>
+            <line x1="972" y1="350" x2="972" y2="404" stroke="#aeb6b1" stroke-width="1.4"/>
+            <rect x="956" y="358" width="32" height="21" rx="3" fill="#131514"/>
+            <text x="972" y="367" text-anchor="middle" fill="#efc171" font-family="ui-monospace,monospace" font-size="8.5">100nF</text>
+            <text x="972" y="377" text-anchor="middle" fill="#7f8782" font-family="ui-monospace,monospace" font-size="8">C2B</text>
+          </g>
+
+          <g class="net net-gnd">
+            <line x1="961" y1="404" x2="1020" y2="404" stroke="#aeb6b1" stroke-width="2.1"/>
+            <circle cx="1000" cy="404" r="2.8" fill="#aeb6b1"/>
+            <circle cx="972" cy="404" r="2.8" fill="#aeb6b1"/>
+            <line x1="961" y1="384" x2="961" y2="412" stroke="#aeb6b1" stroke-width="2.1"/>
+            <circle cx="961" cy="404" r="2.8" fill="#aeb6b1"/>
+            <line x1="948" y1="384" x2="961" y2="384" stroke="#aeb6b1" stroke-width="2.1"/>
+            <line x1="948" y1="412" x2="961" y2="412" stroke="#aeb6b1" stroke-width="2.1"/>
+            <line x1="961" y1="412" x2="961" y2="482" stroke="#aeb6b1" stroke-width="2.1" stroke-dasharray="6 4"/>
+            <circle cx="961" cy="412" r="2.8" fill="#aeb6b1"/>
+          </g>
+
+          <!-- Common GND -->
+          <g class="net net-gnd">
+            <line x1="239" y1="482" x2="961" y2="482" stroke="#aeb6b1" stroke-width="2.2" stroke-dasharray="7 5"/>
+            <rect x="520" y="470" width="160" height="24" rx="5" fill="#171918" stroke="#474f4b" stroke-width="1"/>
+            <text x="600" y="486" text-anchor="middle" fill="#aeb6b1" font-family="ui-monospace,monospace" font-size="10.5">Common GND only</text>
+            <text x="600" y="510" text-anchor="middle" fill="#ec887b" font-family="ui-monospace,monospace" font-size="9.5">Keep 5 V and 3.3 V rails separate between nodes</text>
+          </g>
+
+          <!-- CANH / CANL -->
+          <g class="net net-canh">
+            <line x1="382" y1="214" x2="818" y2="214" stroke="#b4e683" stroke-width="3"/>
+            <rect x="564" y="200" width="72" height="26" rx="5" fill="#141a12" stroke="#b4e683" stroke-width="1.2"/>
+            <text x="600" y="217" text-anchor="middle" fill="#b4e683" font-family="ui-monospace,monospace" font-size="11.5" font-weight="500">CANH</text>
+          </g>
+
+          <g class="net net-canl">
+            <line x1="382" y1="348" x2="818" y2="348" stroke="#7bc8f8" stroke-width="3"/>
+            <rect x="564" y="335" width="72" height="26" rx="5" fill="#11181d" stroke="#7bc8f8" stroke-width="1.2"/>
+            <text x="600" y="352" text-anchor="middle" fill="#7bc8f8" font-family="ui-monospace,monospace" font-size="11.5" font-weight="500">CANL</text>
+          </g>
+
+          <!-- DMM Callout -->
+          <g class="net net-term">
+            <line x1="600" y1="226" x2="600" y2="253" stroke="#525a56" stroke-width="1.2" stroke-dasharray="3 3"/>
+            <line x1="600" y1="335" x2="600" y2="307" stroke="#525a56" stroke-width="1.2" stroke-dasharray="3 3"/>
+            <rect x="546" y="253" width="108" height="54" rx="7" fill="#171918" stroke="#efc171" stroke-width="1.1" stroke-dasharray="4 3"/>
+            <text x="600" y="271" text-anchor="middle" fill="#8b938e" font-family="ui-monospace,monospace" font-size="9">Power off DMM</text>
+            <text class="term-sub" x="600" y="289" text-anchor="middle" fill="#efc171" font-family="ui-monospace,monospace" font-size="13" font-weight="500">~62.2 Ohm</text>
+            <text class="term-std" x="600" y="289" text-anchor="middle" fill="#efc171" font-family="ui-monospace,monospace" font-size="13" font-weight="500">~60.0 Ohm</text>
+            <text x="600" y="301" text-anchor="middle" fill="#7f8782" font-family="ui-monospace,monospace" font-size="8.5">twisted pair</text>
+          </g>
+
+          <!-- Termination A substitute -->
+          <g class="net net-term term-sub">
+            <circle cx="476" cy="214" r="3.8" fill="#b4e683"/>
+            <circle cx="476" cy="348" r="3.8" fill="#7bc8f8"/>
+            <line x1="476" y1="214" x2="476" y2="232" stroke="#efc171" stroke-width="2"/>
+            <rect x="466" y="232" width="20" height="36" rx="3" fill="#231c11" stroke="#efc171" stroke-width="1.6"/>
+            <text x="459" y="247" text-anchor="end" fill="#efc171" font-family="ui-monospace,monospace" font-size="10">68</text>
+            <text x="459" y="259" text-anchor="end" fill="#7f8782" font-family="ui-monospace,monospace" font-size="8.5">R1A</text>
+            <line x1="476" y1="268" x2="476" y2="281" stroke="#efc171" stroke-width="2"/>
+            <circle cx="476" cy="281" r="3.2" fill="#efc171"/>
+            <line x1="446" y1="281" x2="506" y2="281" stroke="#efc171" stroke-width="1.8"/>
+            <line x1="446" y1="281" x2="446" y2="292" stroke="#efc171" stroke-width="1.8"/>
+            <rect x="436" y="292" width="20" height="34" rx="3" fill="#231c11" stroke="#efc171" stroke-width="1.6"/>
+            <text x="446" y="313" text-anchor="middle" fill="#efc171" font-family="ui-monospace,monospace" font-size="8.5">68</text>
+            <line x1="446" y1="326" x2="446" y2="337" stroke="#efc171" stroke-width="1.8"/>
+            <line x1="506" y1="281" x2="506" y2="292" stroke="#efc171" stroke-width="1.8"/>
+            <rect x="496" y="292" width="20" height="34" rx="3" fill="#231c11" stroke="#efc171" stroke-width="1.6"/>
+            <text x="506" y="313" text-anchor="middle" fill="#efc171" font-family="ui-monospace,monospace" font-size="8">330</text>
+            <line x1="506" y1="326" x2="506" y2="337" stroke="#efc171" stroke-width="1.8"/>
+            <line x1="446" y1="337" x2="506" y2="337" stroke="#efc171" stroke-width="1.8"/>
+            <line x1="476" y1="337" x2="476" y2="348" stroke="#efc171" stroke-width="2"/>
+            <circle cx="476" cy="337" r="3" fill="#efc171"/>
+            <text x="476" y="370" text-anchor="middle" fill="#efc171" font-family="ui-monospace,monospace" font-size="9.5">End A ~124.4 Ohm</text>
+            <text x="476" y="382" text-anchor="middle" fill="#7f8782" font-family="ui-monospace,monospace" font-size="8.5">68 + (68 || 330)</text>
+          </g>
+
+          <!-- Termination B substitute -->
+          <g class="net net-term term-sub">
+            <circle cx="724" cy="214" r="3.8" fill="#b4e683"/>
+            <circle cx="724" cy="348" r="3.8" fill="#7bc8f8"/>
+            <line x1="724" y1="214" x2="724" y2="232" stroke="#efc171" stroke-width="2"/>
+            <rect x="714" y="232" width="20" height="36" rx="3" fill="#231c11" stroke="#efc171" stroke-width="1.6"/>
+            <text x="741" y="247" fill="#efc171" font-family="ui-monospace,monospace" font-size="10">68</text>
+            <text x="741" y="259" fill="#7f8782" font-family="ui-monospace,monospace" font-size="8.5">R1B</text>
+            <line x1="724" y1="268" x2="724" y2="281" stroke="#efc171" stroke-width="2"/>
+            <circle cx="724" cy="281" r="3.2" fill="#efc171"/>
+            <line x1="694" y1="281" x2="754" y2="281" stroke="#efc171" stroke-width="1.8"/>
+            <line x1="694" y1="281" x2="694" y2="292" stroke="#efc171" stroke-width="1.8"/>
+            <rect x="684" y="292" width="20" height="34" rx="3" fill="#231c11" stroke="#efc171" stroke-width="1.6"/>
+            <text x="694" y="313" text-anchor="middle" fill="#efc171" font-family="ui-monospace,monospace" font-size="8">330</text>
+            <line x1="694" y1="326" x2="694" y2="337" stroke="#efc171" stroke-width="1.8"/>
+            <line x1="754" y1="281" x2="754" y2="292" stroke="#efc171" stroke-width="1.8"/>
+            <rect x="744" y="292" width="20" height="34" rx="3" fill="#231c11" stroke="#efc171" stroke-width="1.6"/>
+            <text x="754" y="313" text-anchor="middle" fill="#efc171" font-family="ui-monospace,monospace" font-size="8.5">68</text>
+            <line x1="754" y1="326" x2="754" y2="337" stroke="#efc171" stroke-width="1.8"/>
+            <line x1="694" y1="337" x2="754" y2="337" stroke="#efc171" stroke-width="1.8"/>
+            <line x1="724" y1="337" x2="724" y2="348" stroke="#efc171" stroke-width="2"/>
+            <circle cx="724" cy="337" r="3" fill="#efc171"/>
+            <text x="724" y="370" text-anchor="middle" fill="#efc171" font-family="ui-monospace,monospace" font-size="9.5">End B ~124.4 Ohm</text>
+            <text x="724" y="382" text-anchor="middle" fill="#7f8782" font-family="ui-monospace,monospace" font-size="8.5">68 + (68 || 330)</text>
+          </g>
+
+          <!-- Termination standard 120 -->
+          <g class="net net-term term-std">
+            <circle cx="476" cy="214" r="3.8" fill="#b4e683"/>
+            <circle cx="476" cy="348" r="3.8" fill="#7bc8f8"/>
+            <line x1="476" y1="214" x2="476" y2="252" stroke="#efc171" stroke-width="2"/>
+            <rect x="462" y="252" width="28" height="58" rx="4" fill="#231c11" stroke="#efc171" stroke-width="1.8"/>
+            <text x="476" y="285" text-anchor="middle" fill="#efc171" font-family="ui-monospace,monospace" font-size="10">120</text>
+            <line x1="476" y1="310" x2="476" y2="348" stroke="#efc171" stroke-width="2"/>
+            <text x="476" y="370" text-anchor="middle" fill="#efc171" font-family="ui-monospace,monospace" font-size="9.5">End A 120 Ohm</text>
+
+            <circle cx="724" cy="214" r="3.8" fill="#b4e683"/>
+            <circle cx="724" cy="348" r="3.8" fill="#7bc8f8"/>
+            <line x1="724" y1="214" x2="724" y2="252" stroke="#efc171" stroke-width="2"/>
+            <rect x="710" y="252" width="28" height="58" rx="4" fill="#231c11" stroke="#efc171" stroke-width="1.8"/>
+            <text x="724" y="285" text-anchor="middle" fill="#efc171" font-family="ui-monospace,monospace" font-size="10">120</text>
+            <line x1="724" y1="310" x2="724" y2="348" stroke="#efc171" stroke-width="2"/>
+            <text x="724" y="370" text-anchor="middle" fill="#efc171" font-family="ui-monospace,monospace" font-size="9.5">End B 120 Ohm</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="legend">
+        <span class="swatch"><i style="background:#b4e683"></i>CANH (pin 7)</span>
+        <span class="swatch"><i style="background:#7bc8f8"></i>CANL (pin 6)</span>
+        <span class="swatch"><i style="background:#c6a6f5"></i>PD1 TX / PD0 RX</span>
+        <span class="swatch"><i style="background:#ec887b"></i>5 V VDD</span>
+        <span class="swatch"><i style="background:#efc171"></i>3.3 V VIO / Termination</span>
+        <span class="swatch dashed"><i></i>GND / STBY</span>
+        <span class="legend-note">Select a net above to isolate it</span>
+      </div>
+    </div>
+
+    <div class="grid-even">
+      <aside class="note warn">
+        <strong>Do not cross TX/RX or join power rails.</strong> Unlike UART, CAN connects <code>PD1 (TX) -&gt; pin 1 TXD</code> and <code>PD0 (RX) &lt;- pin 4 RXD</code>. Join only GND, CANH, and CANL between boards.
+      </aside>
+      <aside class="note ok">
+        <strong>Verified pinout and bus load.</strong> Pin mapping matches Microchip DS20005284B and ST UM2408 (MB1363). The 62.2 Ohm substitute load sits inside the datasheet 50-65 Ohm range.
+      </aside>
+    </div>
+  </section>
+
+  <section id="termination">
+    <h2>Termination network</h2>
+    <div class="grid-2">
+      <div class="card">
+        <h3>68 Ohm and 330 Ohm substitute (build two)</h3>
+        <p>Wire one network directly across pin 7 (CANH) and pin 6 (CANL) at each node.</p>
+        <div class="subcard">
+          <pre aria-label="CANH through 68 ohms, then parallel 68 and 330 ohms to CANL">CANH (pin 7) ──[ R1: 68 Ohm ]──+──[ R2: 68 Ohm  ]──+── CANL (pin 6)
+                               |                   |
+                               └──[ R3: 330 Ohm ]──┘</pre>
+        </div>
+        <div class="grid-3">
+          <div class="stat">
+            <div class="k">Per end</div>
+            <div class="v">124.4 Ohm</div>
+            <div class="s">68 + 56.38</div>
+          </div>
+          <div class="stat accent">
+            <div class="k">Unpowered bus</div>
+            <div class="v">62.2 Ohm</div>
+            <div class="s">spec 50-65</div>
+          </div>
+          <div class="stat">
+            <div class="k">Power per end</div>
+            <div class="v">32 mW</div>
+            <div class="s">72 mW max</div>
+          </div>
+        </div>
+        <p style="margin-top:12px;font-size:13px">Expected bus reading with 1% resistors is 61.6-62.8 Ohm, or 59.1-65.3 Ohm with 5% resistors. A single 60 Ohm resistor gives the same DC load but leaves the far end open and reflects signal edges at higher bit rates.</p>
+      </div>
+
+      <div class="card">
+        <h3>Bill of materials</h3>
+        <ul class="kv-list">
+          <li><span>NUCLEO-H7A3ZI-Q boards</span><code>2</code></li>
+          <li><span>MCP2562FD transceivers (pin 5 = VIO)</span><code>2</code></li>
+          <li><span>68 Ohm resistors (1/4 W or higher)</span><code>4</code></li>
+          <li><span>330 Ohm resistors (1/4 W or higher)</span><code>2</code></li>
+          <li><span>100 nF ceramic caps (marked 104)</span><code>4</code></li>
+        </ul>
+        <div class="subcard">
+          <h4>Unpowered DMM check</h4>
+          <ul class="kv-list">
+            <li><span>60 Ohm (std) or 62 Ohm (sub)</span><code style="color:var(--accent)">Pass</code></li>
+            <li><span>120-125 Ohm</span><code style="color:var(--amber)">One end open</code></li>
+            <li><span>68 Ohm exact</span><code style="color:var(--amber)">Check 330 Ohm</code></li>
+            <li><span>OL or 0 Ohm</span><code style="color:var(--red)">Open or short</code></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="pinout">
+    <h2>Pin reference and boards</h2>
+    <div class="grid-2">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">MCP2562FD</th>
+              <th scope="col">Direction</th>
+              <th scope="col">Nucleo-144 pin</th>
+              <th scope="col">Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">1 TXD</th><td>In</td><td><code>CN9-27, PD1 (D66)</code></td><td>FDCAN1_TX (AF9), internal 33 kOhm pull-up</td></tr>
+            <tr><th scope="row">2 VSS</th><td>Ground</td><td><code>CN8-11, GND</code></td><td>Join Node A and Node B grounds</td></tr>
+            <tr><th scope="row">3 VDD</th><td>5 V in</td><td><code>CN8-9, 5 V</code></td><td>4.5-5.5 V supply, 104 cap to GND</td></tr>
+            <tr><th scope="row">4 RXD</th><td>Out</td><td><code>CN9-25, PD0 (D67)</code></td><td>FDCAN1_RX (AF9), 3.3 V CMOS output</td></tr>
+            <tr><th scope="row">5 VIO</th><td>3.3 V in</td><td><code>CN8-7, 3.3 V</code></td><td>Logic supply, 104 cap to GND</td></tr>
+            <tr><th scope="row">6 CANL</th><td>Bus I/O</td><td><code>Peer pin 6</code></td><td>Twist with CANH, terminate both ends</td></tr>
+            <tr><th scope="row">7 CANH</th><td>Bus I/O</td><td><code>Peer pin 7</code></td><td>Twist with CANL, terminate both ends</td></tr>
+            <tr><th scope="row">8 STBY</th><td>Control</td><td><code>CN8-11, GND</code></td><td>Tie low for Normal mode</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3>MCP2562FD top view (notch up)</h3>
+        <div class="chip-wrap">
+          <div class="chip" aria-label="MCP2562FD PDIP-8 top view with notch at top">
+            <span class="p-tx">1 TXD</span><span class="p-gnd">STBY 8</span>
+            <span class="p-gnd">2 VSS</span><span class="p-canh">CANH 7</span>
+            <span class="p-5v">3 VDD</span><span class="p-canl">CANL 6</span>
+            <span class="p-tx">4 RXD</span><span class="p-3v">VIO 5</span>
+          </div>
+        </div>
+        <p style="font-size:13px">Confirm the package reads MCP2562FD. On the MCP2561FD, pin 5 is SPLIT and must not be driven from 3.3 V.</p>
+        <div class="subcard" style="padding:0;overflow:hidden">
+          <table>
+            <thead><tr><th scope="col">Role</th><th scope="col">ST-LINK serial</th><th scope="col">Port</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Node A</th><td><code>004700433032511537333436</code></td><td><code>ttyACM1</code></td></tr>
+              <tr><th scope="row">Node B</th><td><code>002B00243032511537333436</code></td><td><code>ttyACM2</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="checklist">
+    <div class="card">
+      <div class="section-head" style="margin-bottom:4px">
+        <h2>Pre-power checklist</h2>
+        <div class="controls">
+          <output id="progress" aria-live="polite">0 / 7</output>
+          <button type="button" id="resetChecks" class="btn">Reset</button>
+        </div>
+      </div>
+      <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="check-grid">
+        <label><input type="checkbox" id="orientation"><span>Both boards are NUCLEO-H7A3ZI-Q and both chips are MCP2562FD with pin 1 aligned</span></label>
+        <label><input type="checkbox" id="txrx"><span>PD1 (CN9-27) connects to pin 1 TXD and PD0 (CN9-25) connects to pin 4 RXD</span></label>
+        <label><input type="checkbox" id="rails"><span>VDD is 5 V, VIO is 3.3 V, and STBY is tied to GND on both transceivers</span></label>
+        <label><input type="checkbox" id="caps"><span>Four 104 (100 nF) capacitors installed on VDD-GND and VIO-GND at each chip</span></label>
+        <label><input type="checkbox" id="isolated"><span>5 V and 3.3 V rails remain separate between Node A and Node B</span></label>
+        <label><input type="checkbox" id="bus"><span>CANH and CANL are twisted together with termination installed at both ends</span></label>
+        <label><input type="checkbox" id="resistance"><span>Unpowered CANH-CANL resistance measures ~62 Ohm (sub) or ~60 Ohm (std)</span></label>
+      </div>
+    </div>
+  </section>
+
+  <section id="setup">
+    <div class="section-head">
+      <h2>FDCAN1 timing (32 MHz kernel clock)</h2>
+      <div class="seg" role="group" aria-label="Frame format">
+        <button type="button" data-mode="classic" aria-pressed="true">Classical CAN</button>
+        <button type="button" data-mode="fd" aria-pressed="false">CAN FD + BRS</button>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="section-head" style="margin-bottom:8px">
+          <h3 id="profileTitle">500 kbit/s nominal</h3>
+          <button id="copy" class="btn" type="button">Copy settings</button>
+        </div>
+        <p id="profileNote" style="font-size:14px">Classical frame format, 8 B payload, Normal mode with auto-retransmission enabled.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Phase</th><th class="num" scope="col">Prescaler</th><th class="num" scope="col">Seg 1</th>
+                <th class="num" scope="col">Seg 2</th><th class="num" scope="col">SJW</th><th class="num" scope="col">Sample point</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Nominal (500k)</th><td class="num">4</td><td class="num">13</td><td class="num">2</td><td class="num">2</td><td class="num">87.5%</td></tr>
+              <tr id="dataTiming" hidden><th scope="row">Data (2M)</th><td class="num">1</td><td class="num">11</td><td class="num">4</td><td class="num">4</td><td class="num">75.0%</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p id="copyStatus" role="status"></p>
+      </div>
+
+      <div class="card">
+        <h3>Bring-up sequence</h3>
+        <ol style="font-size:14px">
+          <li>Allocate 32-element Rx FIFO0 and Tx FIFO (8 B for Classical, 64 B for CAN FD).</li>
+          <li>Start Node B first. Filter standard ID <code>0x100</code> and echo payloads on <code>0x101</code>.</li>
+          <li>Start Node A. Filter standard ID <code>0x101</code> and verify each echoed payload byte-for-byte.</li>
+        </ol>
+        <details>
+          <summary>TX queues with no echo</summary>
+          <p style="font-size:13px">Read <code>FDCAN_PSR</code> and <code>FDCAN_ECR</code>. ACK errors usually point to peer mode, bitrate mismatch, STBY left floating, missing 5 V/3.3 V, or swapped CANH/CANL. If TX completes without a reply, check the acceptance filter and Rx FIFO0 path on Node B.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section id="results">
+    <div class="section-head">
+      <h2>Measured results</h2>
+      <span class="meta">194,756 frames total / 0 errors</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Profile</th>
+            <th class="num" scope="col">Payload</th>
+            <th class="num" scope="col">RTT p50</th>
+            <th class="num" scope="col">RTT p99</th>
+            <th class="num" scope="col">RTT max</th>
+            <th class="num" scope="col">Frames/s</th>
+            <th class="num" scope="col">Payload B/s</th>
+            <th class="num" scope="col">TEC / REC / BO</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Classical CAN (500 kbit/s)</th>
+            <td class="num">8 B</td><td class="num">485 us</td><td class="num">498 us</td><td class="num">6,788 us</td>
+            <td class="num">4,261.4</td><td class="num">34,091</td><td class="num">0 / 0 / 0</td>
+          </tr>
+          <tr>
+            <th scope="row">ISO CAN FD + BRS (500k / 2M)</th>
+            <td class="num">8 B</td><td class="num">237 us</td><td class="num">240 us</td><td class="num">242 us</td>
+            <td class="num">9,008.9</td><td class="num">72,071</td><td class="num">0 / 0 / 0</td>
+          </tr>
+          <tr>
+            <th scope="row">ISO CAN FD + BRS (500k / 2M)</th>
+            <td class="num">64 B</td><td class="num">749 us</td><td class="num">755 us</td><td class="num">758 us</td>
+            <td class="num">2,897.1</td><td class="num">185,411</td><td class="num">0 / 0 / 0</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:13px;margin-top:8px">The 6,788 us max RTT in Classical CAN was caused by Node B's blocking 2-second UART status print inside the echo loop, which was silenced during active bursts for the CAN FD runs.</p>
+  </section>
+
+  <footer>
+    <a href="https://www.microchip.com/en-us/product/mcp2562fd">Microchip MCP2562FD datasheet</a>
+    <a href="https://www.st.com/resource/en/user_manual/dm00499171-stm32h7-nucleo-144-boards-mb1363-stmicroelectronics.pdf">ST Nucleo-144 pinout (UM2408)</a>
+    <a href="https://www.st.com/resource/en/application_note/dm00625700.pdf">ST FDCAN app note (AN5348)</a>
+    <span style="margin-left:auto">Standalone local guide</span>
+  </footer>
+</main>
+
+<script>
+const svg = document.querySelector('#benchSvg');
+const filterButtons = document.querySelectorAll('[data-filter]');
+const termButtons = document.querySelectorAll('[data-term]');
+const modeButtons = document.querySelectorAll('[data-mode]');
+const checks = [...document.querySelectorAll('.check-grid input')];
+const progress = document.querySelector('#progress');
+const progressFill = document.querySelector('#progressFill');
+const copyStatus = document.querySelector('#copyStatus');
+let mode = 'classic';
+
+function markSelected(buttons, selected) {
+  for (const button of buttons) {
+    button.setAttribute('aria-pressed', String(button === selected));
+  }
+}
+
+for (const button of filterButtons) {
+  button.addEventListener('click', () => {
+    svg.dataset.filter = button.dataset.filter;
+    markSelected(filterButtons, button);
+  });
+}
+
+for (const button of termButtons) {
+  button.addEventListener('click', () => {
+    svg.dataset.term = button.dataset.term;
+    markSelected(termButtons, button);
+  });
+}
+
+for (const button of modeButtons) {
+  button.addEventListener('click', () => {
+    mode = button.dataset.mode;
+    const fd = mode === 'fd';
+    markSelected(modeButtons, button);
+    document.querySelector('#dataTiming').hidden = !fd;
+    document.querySelector('#profileTitle').textContent = fd ? '500 kbit/s nominal, 2 Mbit/s data' : '500 kbit/s nominal';
+    document.querySelector('#profileNote').textContent = fd
+      ? 'ISO CAN FD with BRS. Allocate 64 B FIFO elements and enable FD format and BRS in each Tx header.'
+      : 'Classical frame format, 8 B payload, Normal mode with auto-retransmission enabled.';
+    copyStatus.textContent = '';
+  });
+}
+
+document.querySelector('#copy').addEventListener('click', async () => {
+  const profile = mode === 'fd' ? 'ISO CAN FD with BRS, 64 B FIFO elements' : 'Classical CAN, 8 B payload';
+  const lines = [
+    profile,
+    'FDCAN1 Normal mode, 32 MHz kernel clock, auto-retransmission on',
+    'Nominal 500 kbit/s: prescaler 4, Seg1 13, Seg2 2, SJW 2 (87.5%)'
+  ];
+  if (mode === 'fd') lines.push('Data 2 Mbit/s: prescaler 1, Seg1 11, Seg2 4, SJW 4 (75.0%)');
+  try {
+    await navigator.clipboard.writeText(lines.join('\n'));
+    copyStatus.textContent = 'Settings copied';
+  } catch {
+    copyStatus.textContent = 'Clipboard unavailable';
+  }
+});
+
+function updateProgress() {
+  const done = checks.filter(c => c.checked).length;
+  progress.textContent = done + ' / ' + checks.length;
+  progressFill.style.width = ((done / checks.length) * 100) + '%';
+}
+
+for (const check of checks) {
+  const key = 'can-bench-v3-' + check.id;
+  try { check.checked = localStorage.getItem(key) === 'true'; } catch {}
+  check.addEventListener('change', () => {
+    try { localStorage.setItem(key, String(check.checked)); } catch {}
+    updateProgress();
+  });
+}
+
+document.querySelector('#resetChecks').addEventListener('click', () => {
+  for (const check of checks) {
+    check.checked = false;
+    try { localStorage.removeItem('can-bench-v3-' + check.id); } catch {}
+  }
+  updateProgress();
+});
+
+updateProgress();
+</script>
+</body>
+</html>
