@@ -23,9 +23,7 @@ stm32-can-fd-bench/
 - 2 x STM32 NUCLEO-H7A3ZI-Q boards (SMPS variant, `STM32H7A3xxQ`)
 - 2 x MCP2562FD CAN FD transceivers (confirm pin 5 is `VIO`, not `SPLIT` from the MCP2561FD)
 - 4 x 100 nF ceramic decoupling capacitors (marked `104`)
-- Termination resistors (choose one option):
-  - Standard: 2 x 120 Ohm (1/4 W or higher)
-  - Substitute used in this bench: 4 x 68 Ohm + 2 x 330 Ohm (1/4 W or higher)
+- Termination: 2 x 120 Ohm resistors (1/4 W or higher)
 - Breadboard, short jumper wires, and a twisted pair for CANH/CANL
 
 ## Wiring
@@ -43,17 +41,10 @@ Apply the same connections to both nodes. Do not cross TX and RX, and do not con
 | 7 CANH | Peer pin 7 (CANH) | Twisted with CANL |
 | 8 STBY | CN8 pin 11, GND | Tied low for Normal mode |
 
-For the substitute termination network, place one identical network across CANH (pin 7) and CANL (pin 6) at each end:
-
-```text
-CANH ── 68 Ohm ──┬── 68 Ohm ──┐
-                 └── 330 Ohm ─┴── CANL
-```
-
-Each end is approximately 124.4 Ohm, giving 62.2 Ohm across the unpowered bus (within the MCP2562FD datasheet 50-65 Ohm load range). Open `web/index.html` directly in any browser for the full interactive schematic, net highlighter, and pre-power checklist.
+Place one 120 Ohm resistor across CANH (pin 7) and CANL (pin 6) at each end of the bus (Node A and Node B). With both nodes unpowered, the two resistors sit in parallel and measure about 60 Ohm across CANH and CANL (within the MCP2562FD datasheet 50-65 Ohm load range). Open `web/index.html` directly in any browser for the full interactive schematic, net highlighter, and pre-power checklist.
 
 Before powering up, verify with a multimeter:
-1. Resistance across CANH and CANL is about 60 Ohm (standard) or 62 Ohm (substitute).
+1. Resistance across CANH and CANL is about 60 Ohm.
 2. No continuity between 5 V, 3.3 V, and GND on either board.
 3. Node A GND connects to Node B GND, and STBY connects to GND on both transceivers.
 4. Node A 5 V and 3.3 V are isolated from Node B 5 V and 3.3 V.

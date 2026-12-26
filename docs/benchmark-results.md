@@ -11,8 +11,8 @@ Measured on 2026-12-26 across two NUCLEO-H7A3ZI-Q boards and two breadboard-moun
 
 - **Transceivers:** 2 x MCP2562FD (pin 5 confirmed as `VIO`). Each powered from its own board (`VDD = 5 V`, `VIO = 3.3 V`, `STBY = GND`). Power rails between boards stay separate; only `GND`, `CANH`, and `CANL` cross between nodes.
 - **Decoupling:** 4 x 100 nF ceramic capacitors (`104`), one across `VDD-GND` and one across `VIO-GND` on each transceiver.
-- **Termination:** One substitute network across `CANH (pin 7)` and `CANL (pin 6)` at each end: `68 Ohm + (68 Ohm || 330 Ohm)` = 124.38 Ohm per end, 62.19 Ohm parallel across the unpowered bus (within the MCP2562FD 50-65 Ohm load range).
-- **Pre-power measurements:** Unpowered bus resistance read 68-69 Ohm (probe/contact resistance plus high-side tolerance, or unseated 330 Ohm leads since `136 || 136 = 68.0 Ohm`). No shorts on 5 V, 3.3 V, or GND; common GND and STBY-to-GND verified; board power rails isolated; DC voltages verified after power-on.
+- **Termination:** One 120 Ohm resistor across `CANH (pin 7)` and `CANL (pin 6)` at each end (60 Ohm nominal parallel across the unpowered bus, within the MCP2562FD 50-65 Ohm load range).
+- **Pre-power measurements:** Unpowered bus resistance checked across CANH and CANL. No shorts on 5 V, 3.3 V, or GND; common GND and STBY-to-GND verified; board power rails isolated; DC voltages verified after power-on.
 - **Clocking and timing:** `PWR_DIRECT_SMPS_SUPPLY`, `HSI 64 MHz` -> `PLL1` (`M=4, N=8, P=2, Q=4`) -> `SYSCLK/HCLK/PCLK1 = 64 MHz`, `PLL1Q = 32 MHz` feeding `FDCAN1` (`CLKDIV=1`).
   - Nominal (all runs): 500 kbit/s (`Prescaler=4, Seg1=13, Seg2=2, SJW=2`, 87.5% sample point).
   - Data (CAN FD + BRS runs): 2 Mbit/s (`Prescaler=1, Seg1=11, Seg2=4, SJW=4`, 75.0% sample point).

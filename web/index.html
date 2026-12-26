@@ -101,7 +101,6 @@ p:last-child,ol:last-child,ul:last-child{margin-bottom:0}
 }
 .seg button:hover{color:var(--text);background:var(--surface-2)}
 .seg [aria-pressed=true]{background:var(--text);color:var(--bg);font-weight:500}
-.seg.term [aria-pressed=true]{background:var(--amber);color:#1f1606}
 .btn{border:1px solid var(--border-strong);color:var(--text);background:var(--surface)}
 .btn:hover{border-color:var(--text-2);background:var(--surface-2)}
 
@@ -130,8 +129,6 @@ svg[data-filter="txrx"] .net:not(.net-txrx),
 svg[data-filter="pwr"] .net:not(.net-pwr),
 svg[data-filter="gnd"] .net:not(.net-gnd),
 svg[data-filter="term"] .net:not(.net-term){opacity:.16}
-svg[data-term="std"] .term-sub{display:none}
-svg[data-term="sub"] .term-std{display:none}
 
 .grid-2{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;margin-top:16px;align-items:start}
 .grid-even{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:16px}
@@ -276,7 +273,7 @@ footer{
   <header class="intro">
     <p class="eyebrow">Two-node breadboard guide</p>
     <h1>Wiring, bring-up, and benchmark</h1>
-    <p class="lead">Complete schematic for two NUCLEO-H7A3ZI-Q boards, two MCP2562FD transceivers, 100 nF decoupling capacitors, and 68 Ohm / 330 Ohm substitute termination networks.</p>
+    <p class="lead">Complete schematic for two NUCLEO-H7A3ZI-Q boards, two MCP2562FD transceivers, 100 nF decoupling capacitors, and 120 Ohm end termination.</p>
   </header>
 
   <nav aria-label="Guide sections">
@@ -292,10 +289,6 @@ footer{
     <div class="section-head">
       <h2>Full wiring schematic</h2>
       <div class="controls">
-        <div class="seg term" role="group" aria-label="Termination network">
-          <button type="button" data-term="sub" aria-pressed="true">68 + 330 Ohm</button>
-          <button type="button" data-term="std" aria-pressed="false">120 Ohm std</button>
-        </div>
         <div class="seg" role="group" aria-label="Highlight signal net">
           <button type="button" data-filter="all" aria-pressed="true">All</button>
           <button type="button" data-filter="canh" aria-pressed="false">CANH</button>
@@ -310,9 +303,9 @@ footer{
 
     <div class="schematic-panel">
       <div class="schematic-scroll">
-        <svg id="benchSvg" viewBox="0 0 1200 540" data-filter="all" data-term="sub" role="img" aria-labelledby="svgTitle svgDesc">
+        <svg id="benchSvg" viewBox="0 0 1200 540" data-filter="all" role="img" aria-labelledby="svgTitle svgDesc">
           <title id="svgTitle">Two-node STM32H7A3ZI-Q and MCP2562FD CAN FD wiring schematic</title>
-          <desc id="svgDesc">Node A and Node B Nucleo boards connected to MCP2562FD transceivers with PD1 TX, PD0 RX, 5V VDD, 3.3V VIO, GND, STBY tied to GND, 100nF decoupling capacitors, twisted CANH/CANL pair, common ground, and 68 ohm plus 330 ohm termination networks at both ends.</desc>
+          <desc id="svgDesc">Node A and Node B Nucleo boards connected to MCP2562FD transceivers with PD1 TX, PD0 RX, 5V VDD, 3.3V VIO, GND, STBY tied to GND, 100nF decoupling capacitors, twisted CANH/CANL pair, common ground, and 120 ohm termination resistors at both ends.</desc>
 
           <defs>
             <marker id="arr-p" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -549,65 +542,12 @@ footer{
             <line x1="600" y1="335" x2="600" y2="307" stroke="#525a56" stroke-width="1.2" stroke-dasharray="3 3"/>
             <rect x="546" y="253" width="108" height="54" rx="7" fill="#171918" stroke="#efc171" stroke-width="1.1" stroke-dasharray="4 3"/>
             <text x="600" y="271" text-anchor="middle" fill="#8b938e" font-family="ui-monospace,monospace" font-size="9">Power off DMM</text>
-            <text class="term-sub" x="600" y="289" text-anchor="middle" fill="#efc171" font-family="ui-monospace,monospace" font-size="13" font-weight="500">~62.2 Ohm</text>
-            <text class="term-std" x="600" y="289" text-anchor="middle" fill="#efc171" font-family="ui-monospace,monospace" font-size="13" font-weight="500">~60.0 Ohm</text>
+            <text x="600" y="289" text-anchor="middle" fill="#efc171" font-family="ui-monospace,monospace" font-size="13" font-weight="500">~60 Ohm</text>
             <text x="600" y="301" text-anchor="middle" fill="#7f8782" font-family="ui-monospace,monospace" font-size="8.5">twisted pair</text>
           </g>
 
-          <!-- Termination A substitute -->
-          <g class="net net-term term-sub">
-            <circle cx="476" cy="214" r="3.8" fill="#b4e683"/>
-            <circle cx="476" cy="348" r="3.8" fill="#7bc8f8"/>
-            <line x1="476" y1="214" x2="476" y2="232" stroke="#efc171" stroke-width="2"/>
-            <rect x="466" y="232" width="20" height="36" rx="3" fill="#231c11" stroke="#efc171" stroke-width="1.6"/>
-            <text x="459" y="247" text-anchor="end" fill="#efc171" font-family="ui-monospace,monospace" font-size="10">68</text>
-            <text x="459" y="259" text-anchor="end" fill="#7f8782" font-family="ui-monospace,monospace" font-size="8.5">R1A</text>
-            <line x1="476" y1="268" x2="476" y2="281" stroke="#efc171" stroke-width="2"/>
-            <circle cx="476" cy="281" r="3.2" fill="#efc171"/>
-            <line x1="446" y1="281" x2="506" y2="281" stroke="#efc171" stroke-width="1.8"/>
-            <line x1="446" y1="281" x2="446" y2="292" stroke="#efc171" stroke-width="1.8"/>
-            <rect x="436" y="292" width="20" height="34" rx="3" fill="#231c11" stroke="#efc171" stroke-width="1.6"/>
-            <text x="446" y="313" text-anchor="middle" fill="#efc171" font-family="ui-monospace,monospace" font-size="8.5">68</text>
-            <line x1="446" y1="326" x2="446" y2="337" stroke="#efc171" stroke-width="1.8"/>
-            <line x1="506" y1="281" x2="506" y2="292" stroke="#efc171" stroke-width="1.8"/>
-            <rect x="496" y="292" width="20" height="34" rx="3" fill="#231c11" stroke="#efc171" stroke-width="1.6"/>
-            <text x="506" y="313" text-anchor="middle" fill="#efc171" font-family="ui-monospace,monospace" font-size="8">330</text>
-            <line x1="506" y1="326" x2="506" y2="337" stroke="#efc171" stroke-width="1.8"/>
-            <line x1="446" y1="337" x2="506" y2="337" stroke="#efc171" stroke-width="1.8"/>
-            <line x1="476" y1="337" x2="476" y2="348" stroke="#efc171" stroke-width="2"/>
-            <circle cx="476" cy="337" r="3" fill="#efc171"/>
-            <text x="476" y="370" text-anchor="middle" fill="#efc171" font-family="ui-monospace,monospace" font-size="9.5">End A ~124.4 Ohm</text>
-            <text x="476" y="382" text-anchor="middle" fill="#7f8782" font-family="ui-monospace,monospace" font-size="8.5">68 + (68 || 330)</text>
-          </g>
-
-          <!-- Termination B substitute -->
-          <g class="net net-term term-sub">
-            <circle cx="724" cy="214" r="3.8" fill="#b4e683"/>
-            <circle cx="724" cy="348" r="3.8" fill="#7bc8f8"/>
-            <line x1="724" y1="214" x2="724" y2="232" stroke="#efc171" stroke-width="2"/>
-            <rect x="714" y="232" width="20" height="36" rx="3" fill="#231c11" stroke="#efc171" stroke-width="1.6"/>
-            <text x="741" y="247" fill="#efc171" font-family="ui-monospace,monospace" font-size="10">68</text>
-            <text x="741" y="259" fill="#7f8782" font-family="ui-monospace,monospace" font-size="8.5">R1B</text>
-            <line x1="724" y1="268" x2="724" y2="281" stroke="#efc171" stroke-width="2"/>
-            <circle cx="724" cy="281" r="3.2" fill="#efc171"/>
-            <line x1="694" y1="281" x2="754" y2="281" stroke="#efc171" stroke-width="1.8"/>
-            <line x1="694" y1="281" x2="694" y2="292" stroke="#efc171" stroke-width="1.8"/>
-            <rect x="684" y="292" width="20" height="34" rx="3" fill="#231c11" stroke="#efc171" stroke-width="1.6"/>
-            <text x="694" y="313" text-anchor="middle" fill="#efc171" font-family="ui-monospace,monospace" font-size="8">330</text>
-            <line x1="694" y1="326" x2="694" y2="337" stroke="#efc171" stroke-width="1.8"/>
-            <line x1="754" y1="281" x2="754" y2="292" stroke="#efc171" stroke-width="1.8"/>
-            <rect x="744" y="292" width="20" height="34" rx="3" fill="#231c11" stroke="#efc171" stroke-width="1.6"/>
-            <text x="754" y="313" text-anchor="middle" fill="#efc171" font-family="ui-monospace,monospace" font-size="8.5">68</text>
-            <line x1="754" y1="326" x2="754" y2="337" stroke="#efc171" stroke-width="1.8"/>
-            <line x1="694" y1="337" x2="754" y2="337" stroke="#efc171" stroke-width="1.8"/>
-            <line x1="724" y1="337" x2="724" y2="348" stroke="#efc171" stroke-width="2"/>
-            <circle cx="724" cy="337" r="3" fill="#efc171"/>
-            <text x="724" y="370" text-anchor="middle" fill="#efc171" font-family="ui-monospace,monospace" font-size="9.5">End B ~124.4 Ohm</text>
-            <text x="724" y="382" text-anchor="middle" fill="#7f8782" font-family="ui-monospace,monospace" font-size="8.5">68 + (68 || 330)</text>
-          </g>
-
-          <!-- Termination standard 120 -->
-          <g class="net net-term term-std">
+          <!-- Termination 120 Ohm at both ends -->
+          <g class="net net-term">
             <circle cx="476" cy="214" r="3.8" fill="#b4e683"/>
             <circle cx="476" cy="348" r="3.8" fill="#7bc8f8"/>
             <line x1="476" y1="214" x2="476" y2="252" stroke="#efc171" stroke-width="2"/>
@@ -643,7 +583,7 @@ footer{
         <strong>Do not cross TX/RX or join power rails.</strong> Unlike UART, CAN connects <code>PD1 (TX) -&gt; pin 1 TXD</code> and <code>PD0 (RX) &lt;- pin 4 RXD</code>. Join only GND, CANH, and CANL between boards.
       </aside>
       <aside class="note ok">
-        <strong>Verified pinout and bus load.</strong> Pin mapping matches Microchip DS20005284B and ST UM2408 (MB1363). The 62.2 Ohm substitute load sits inside the datasheet 50-65 Ohm range.
+        <strong>Verified pinout and bus load.</strong> Pin mapping matches Microchip DS20005284B and ST UM2408 (MB1363). Two 120 Ohm end resistors give 60 Ohm parallel, inside the datasheet 50-65 Ohm range.
       </aside>
     </div>
   </section>
@@ -652,31 +592,26 @@ footer{
     <h2>Termination network</h2>
     <div class="grid-2">
       <div class="card">
-        <h3>68 Ohm and 330 Ohm substitute (build two)</h3>
-        <p>Wire one network directly across pin 7 (CANH) and pin 6 (CANL) at each node.</p>
-        <div class="subcard">
-          <pre aria-label="CANH through 68 ohms, then parallel 68 and 330 ohms to CANL">CANH (pin 7) ──[ R1: 68 Ohm ]──+──[ R2: 68 Ohm  ]──+── CANL (pin 6)
-                               |                   |
-                               └──[ R3: 330 Ohm ]──┘</pre>
-        </div>
+        <h3>120 Ohm at each end</h3>
+        <p>Wire one 120 Ohm resistor directly across pin 7 (CANH) and pin 6 (CANL) at Node A, and a second 120 Ohm resistor across pin 7 and pin 6 at Node B.</p>
         <div class="grid-3">
           <div class="stat">
             <div class="k">Per end</div>
-            <div class="v">124.4 Ohm</div>
-            <div class="s">68 + 56.38</div>
+            <div class="v">120 Ohm</div>
+            <div class="s">matches Z0</div>
           </div>
           <div class="stat accent">
             <div class="k">Unpowered bus</div>
-            <div class="v">62.2 Ohm</div>
+            <div class="v">60 Ohm</div>
             <div class="s">spec 50-65</div>
           </div>
           <div class="stat">
             <div class="k">Power per end</div>
-            <div class="v">32 mW</div>
-            <div class="s">72 mW max</div>
+            <div class="v">33 mW</div>
+            <div class="s">75 mW max</div>
           </div>
         </div>
-        <p style="margin-top:12px;font-size:13px">Expected bus reading with 1% resistors is 61.6-62.8 Ohm, or 59.1-65.3 Ohm with 5% resistors. A single 60 Ohm resistor gives the same DC load but leaves the far end open and reflects signal edges at higher bit rates.</p>
+        <p style="margin-top:12px;font-size:13px">Place resistors at the physical ends of the twisted pair to absorb signal edges. A single 60 Ohm resistor gives the same DC load but leaves the far end open and reflects signal edges at higher bit rates.</p>
       </div>
 
       <div class="card">
@@ -684,17 +619,16 @@ footer{
         <ul class="kv-list">
           <li><span>NUCLEO-H7A3ZI-Q boards</span><code>2</code></li>
           <li><span>MCP2562FD transceivers (pin 5 = VIO)</span><code>2</code></li>
-          <li><span>68 Ohm resistors (1/4 W or higher)</span><code>4</code></li>
-          <li><span>330 Ohm resistors (1/4 W or higher)</span><code>2</code></li>
+          <li><span>120 Ohm resistors (1/4 W or higher)</span><code>2</code></li>
           <li><span>100 nF ceramic caps (marked 104)</span><code>4</code></li>
         </ul>
         <div class="subcard">
           <h4>Unpowered DMM check</h4>
           <ul class="kv-list">
-            <li><span>60 Ohm (std) or 62 Ohm (sub)</span><code style="color:var(--accent)">Pass</code></li>
-            <li><span>120-125 Ohm</span><code style="color:var(--amber)">One end open</code></li>
-            <li><span>68 Ohm exact</span><code style="color:var(--amber)">Check 330 Ohm</code></li>
-            <li><span>OL or 0 Ohm</span><code style="color:var(--red)">Open or short</code></li>
+            <li><span>~60 Ohm</span><code style="color:var(--accent)">Pass</code></li>
+            <li><span>~120 Ohm</span><code style="color:var(--amber)">One end open</code></li>
+            <li><span>OL</span><code style="color:var(--red)">Both missing</code></li>
+            <li><span>&lt; 45 Ohm or 0 Ohm</span><code style="color:var(--red)">Short or extra term</code></li>
           </ul>
         </div>
       </div>
@@ -768,7 +702,7 @@ footer{
         <label><input type="checkbox" id="caps"><span>Four 104 (100 nF) capacitors installed on VDD-GND and VIO-GND at each chip</span></label>
         <label><input type="checkbox" id="isolated"><span>5 V and 3.3 V rails remain separate between Node A and Node B</span></label>
         <label><input type="checkbox" id="bus"><span>CANH and CANL are twisted together with termination installed at both ends</span></label>
-        <label><input type="checkbox" id="resistance"><span>Unpowered CANH-CANL resistance measures ~62 Ohm (sub) or ~60 Ohm (std)</span></label>
+        <label><input type="checkbox" id="resistance"><span>Unpowered CANH-CANL resistance measures about 60 Ohm</span></label>
       </div>
     </div>
   </section>
@@ -872,7 +806,6 @@ footer{
 <script>
 const svg = document.querySelector('#benchSvg');
 const filterButtons = document.querySelectorAll('[data-filter]');
-const termButtons = document.querySelectorAll('[data-term]');
 const modeButtons = document.querySelectorAll('[data-mode]');
 const checks = [...document.querySelectorAll('.check-grid input')];
 const progress = document.querySelector('#progress');
@@ -890,13 +823,6 @@ for (const button of filterButtons) {
   button.addEventListener('click', () => {
     svg.dataset.filter = button.dataset.filter;
     markSelected(filterButtons, button);
-  });
-}
-
-for (const button of termButtons) {
-  button.addEventListener('click', () => {
-    svg.dataset.term = button.dataset.term;
-    markSelected(termButtons, button);
   });
 }
 
